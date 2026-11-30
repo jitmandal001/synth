@@ -17,7 +17,11 @@ class IngestionService:
         self.repository = repository              # given by core/dependencies.py
 
     async def extract(
-        self, *, abstract: str | None = None, arxiv_id: str | None = None
+        self,
+        *,
+        abstract: str | None = None,
+        arxiv_id: str | None = None,
+        user_id: int | None = None,               # Level 3: the logged-in user, saved on the source
     ) -> ResearchExtraction:
         # Business rule: exactly one input must be provided.
         if (abstract is None) == (arxiv_id is None):          # both set, or both missing
@@ -66,6 +70,7 @@ class IngestionService:
             key_entities=result.key_entities,
             token_count=token_count,
             latency=latency,
+            user_id=user_id,                                  # Level 3: who ingested it
         )
 
         return result                                         # back to the route → JSON

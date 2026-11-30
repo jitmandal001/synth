@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.engine import make_url
 
 from core.config import Settings, get_settings
+from core.dependencies import require_permission
 
-router = APIRouter(tags=["health"])
+router = APIRouter(tags=["health"])               # / and /health stay public (load balancers, uptime checks)
 
 
 @router.get("/")
@@ -16,7 +17,7 @@ def health_check():
     return {"status": "healthy"}
 
 
-@router.get("/config-check")
+@router.get("/config-check", dependencies=[Depends(require_permission("view:config"))])  # Level 3: admins only
 def config_check(request: Request, settings: Settings = Depends(get_settings)):
     """Which environment and settings are active. Never returns secret values."""
     # Parse the DB URL so we can show where it points without the password.
@@ -40,7 +41,7 @@ def config_check(request: Request, settings: Settings = Depends(get_settings)):
             "api_key_configured": api_key is not None and bool(api_key.get_secret_value()),
         },
         "arxiv_api_base_url": settings.arxiv_api_base_url,
-                # Level 3: token settings, but never the signing key itself.
+        # Level 3: token settings, but never the signing key itself.
         "auth": {
             "jwt_algorithm": settings.jwt_algorithm,
             "access_token_minutes": settings.access_token_minutes,

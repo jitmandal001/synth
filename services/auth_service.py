@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from core.config import get_settings
 from core.exceptions import (
     InvalidCredentialsError,
+    InvalidRoleChangeError,
     InvalidTokenError,
     RoleNotFoundError,
     TokenReuseError,
@@ -156,6 +157,34 @@ class AuthService:
             await self.users.assign_role(user.id, role.id)
         await self.users.commit()
         return user
+
+    async def list_users(self) -> list[UserInfo]:
+        return [await self.get_user_info(user.id) for user in await self.users.list_users()]
+
+    async def assign_role(self, user_id: int, role_name: str) -> UserInfo:
+        """Give a user a role (no-op if they already have it)."""
+        user, role = await self._user_and_role(user_id, role_name)
+        await self.users.assign_role(user.id, role.id)
+        await self.users.commit()
+        return await self.get_user_info(user.id)
+
+    async def remove_role(self, user_id: int, role_name: str, *, acting_user_id: int) -> UserInfo:
+        """Take a role away. An admin can't remove their own admin role (no lock-out)."""
+        user, role = await self._user_and_role(user_id, role_name)
+        if user.id == acting_user_id and role.name == "admin":
+            raise InvalidRoleChangeError("You can't remove your own admin role.")
+        await self.users.remove_role(user.id, role.id)
+        await self.users.commit()
+        return await self.get_user_info(user.id)
+
+    async def _user_and_role(self, user_id: int, role_name: str):
+        user = await self.users.get_by_id(user_id)
+        if user is None:
+            raise UserNotFoundError(f"No user with id {user_id}.")
+        role = await self.users.get_role_by_name(role_name)
+        if role is None:
+            raise RoleNotFoundError(f"Unknown role: {role_name}.")
+        return user, role
 
     async def get_user_info(self, user_id: int) -> UserInfo:
         """Roles and permissions for a user id (e.g. the id inside an access token)."""

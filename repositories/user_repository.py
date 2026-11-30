@@ -41,6 +41,10 @@ class UserRepository:
         result = await self.session.execute(query)
         return list(result.scalars().all())
 
+    async def list_users(self) -> list[User]:
+        result = await self.session.execute(select(User).order_by(User.id))
+        return list(result.scalars().all())
+
     async def get_role_by_name(self, name: str) -> Role | None:
         result = await self.session.execute(select(Role).where(Role.name == name))
         return result.scalar_one_or_none()

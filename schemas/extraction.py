@@ -4,6 +4,7 @@
 import json
 from datetime import datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -27,6 +28,15 @@ class ResearchExtraction(BaseModel):
 
     summary: str                                  # one-paragraph summary
     key_entities: list[str]                       # list of names/terms
+
+
+class ReviewRequest(BaseModel):
+    """Body of PATCH /extractions/{id}/review (Level 3, curators).
+    Set the review status, and optionally correct the summary or entities."""
+
+    status: Literal["pending", "approved", "rejected"]
+    summary: str | None = Field(default=None, min_length=1)
+    key_entities: list[str] | None = None
 
 
 class ExtractionResponse(BaseModel):

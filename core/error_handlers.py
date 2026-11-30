@@ -12,11 +12,22 @@ from core.exceptions import (
     ArxivPaperNotFoundError,
     ArxivUnavailableError,
     DocumentNotFoundError,
+    ExtractionNotFoundError,
     InvalidArxivIdError,
+    InvalidCredentialsError,
     InvalidExtractionRequestError,
+    InvalidRoleChangeError,
+    InvalidTokenError,
     LLMExtractionError,
     LLMNotConfiguredError,
+    NotAuthenticatedError,
+    PermissionDeniedError,
+    RoleNotFoundError,
     SynthError,
+    TokenReuseError,
+    UserAlreadyExistsError,
+    UserNotFoundError,
+    WeakPasswordError,
 )
 
 ERROR_STATUS_CODES: dict[type[SynthError], int] = {   # error type → HTTP status
@@ -27,12 +38,28 @@ ERROR_STATUS_CODES: dict[type[SynthError], int] = {   # error type → HTTP stat
     ArxivUnavailableError: 502,                        # arXiv down
     LLMNotConfiguredError: 500,                        # no API key
     LLMExtractionError: 502,                           # LLM failed
+    # Level 3: who are you? (401) and are you allowed? (403)
+    NotAuthenticatedError: 401,                        # no token sent
+    InvalidTokenError: 401,                            # bad / expired / tampered token
+    InvalidCredentialsError: 401,                      # wrong email or password
+    TokenReuseError: 401,                              # replayed refresh token
+    PermissionDeniedError: 403,                        # logged in, missing permission
+    WeakPasswordError: 400,
+    InvalidRoleChangeError: 400,                       # e.g. removing your own admin role
+    UserAlreadyExistsError: 409,                       # duplicate email
+    UserNotFoundError: 404,
+    RoleNotFoundError: 404,
+    ExtractionNotFoundError: 404,
 }
+
+# 401 responses tell the client how to authenticate (HTTP standard).
+UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
 
 
 async def synth_error_handler(request: Request, exc: SynthError) -> JSONResponse:
     status_code = ERROR_STATUS_CODES.get(type(exc), 500)  # unknown SynthError -> 500
-    return JSONResponse(status_code=status_code, content={"detail": str(exc)})  # e.g. {"detail": "..."}
+    headers = UNAUTHORIZED_HEADERS if status_code == 401 else None
+    return JSONResponse(status_code=status_code, content={"detail": str(exc)}, headers=headers)
 
 
 def register_exception_handlers(app: FastAPI) -> None:

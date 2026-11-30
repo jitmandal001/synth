@@ -66,7 +66,28 @@ class DocumentRepository:
         result = await self.session.execute(query)  # send SELECT to Postgres, wait
         return result.scalar_one_or_none()          # the Extraction, or None
 
+    async def get_extraction(self, extraction_id: int) -> Extraction | None:
+        """One extraction by id, or None. (Level 3: used by the curator review.)"""
+        return await self.session.get(Extraction, extraction_id)
+
     # ---------- writes ----------
+
+    async def review_extraction(
+        self,
+        extraction: Extraction,
+        *,
+        status: ReviewStatus,
+        summary: str | None = None,
+        key_entities: list[str] | None = None,
+    ) -> Extraction:
+        """Level 3: set the review status, and optionally correct summary/entities."""
+        extraction.review_status = status
+        if summary is not None:
+            extraction.summary = summary
+        if key_entities is not None:
+            extraction.key_entities = json.dumps(key_entities)   # same JSON-text storage as save_extraction
+        await self.session.commit()
+        return extraction
 
     async def save_extraction(
         self,
@@ -80,13 +101,14 @@ class DocumentRepository:
         key_entities: list[str],
         token_count: int | None,
         latency: float | None,
+        user_id: int | None = None,
     ) -> Extraction:
         """Save Source -> Document -> Extraction as one transaction (all or nothing)."""
         try:
             source = Source(                # new row object (not in the DB yet)
                 source_type=source_type,
                 source_identifier=source_identifier,
-                user_id=None,               # no logged-in users until Level 3
+                user_id=user_id,            # Level 3: who ran POST /extract (None for scripts)
             )
             self.session.add(source)        # queue it in the session
             await self.session.flush()  # sends the INSERT so source.id is known
