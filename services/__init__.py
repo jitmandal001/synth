@@ -4,5 +4,7 @@
 # HTTP: routes call them, and they raise core.exceptions errors on failure.
 from services.document_service import DocumentService
 from services.ingestion_service import IngestionService
+# Level 3: login, refresh (rotation + reuse detection), logout, users.
+from services.auth_service import AuthService, TokenPair, UserInfo
 
-__all__ = ["DocumentService", "IngestionService"]
+__all__ = ["AuthService", "DocumentService", "IngestionService", "TokenPair", "UserInfo"]

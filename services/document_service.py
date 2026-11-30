@@ -1,10 +1,11 @@
-from core.exceptions import DocumentNotFoundError
+from core.exceptions import DocumentNotFoundError, ExtractionNotFoundError
+from models import ReviewStatus
 from repositories import DocumentRepository
-from schemas import DocumentResponse
+from schemas import DocumentResponse, ExtractionResponse
 
 
 class DocumentService:
-    """Reading stored documents and their extractions."""
+    """Reading stored documents and their extractions, and reviewing extractions."""
 
     def __init__(self, repository: DocumentRepository):
         self.repository = repository
@@ -20,3 +21,23 @@ class DocumentService:
             # Business rule: a missing id is an error. The web layer maps it to 404.
             raise DocumentNotFoundError("Document not found")
         return DocumentResponse.model_validate(document)
+
+    async def review_extraction(
+        self,
+        extraction_id: int,
+        *,
+        status: str,
+        summary: str | None = None,
+        key_entities: list[str] | None = None,
+    ) -> ExtractionResponse:
+        """Level 3: a curator approves/rejects an extraction and may correct it."""
+        extraction = await self.repository.get_extraction(extraction_id)
+        if extraction is None:
+            raise ExtractionNotFoundError("Extraction not found")
+        updated = await self.repository.review_extraction(
+            extraction,
+            status=ReviewStatus(status),          # "approved" → ReviewStatus.APPROVED
+            summary=summary,
+            key_entities=key_entities,
+        )
+        return ExtractionResponse.model_validate(updated)

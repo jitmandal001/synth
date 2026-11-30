@@ -1,11 +1,16 @@
 from fastapi import APIRouter, Depends
 
-from core.dependencies import get_document_service
+from core.dependencies import get_document_service, require_permission
 from schemas import DocumentResponse
 from services import DocumentService
 
 # prefix: every path below starts with /documents. tags: groups them in /docs.
-router = APIRouter(prefix="/documents", tags=["documents"])
+# Level 3: every route here needs read:document (401 without a token, 403 without it).
+router = APIRouter(
+    prefix="/documents",
+    tags=["documents"],
+    dependencies=[Depends(require_permission("read:document"))],
+)
 
 
 @router.get("", response_model=list[DocumentResponse])

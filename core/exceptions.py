@@ -19,6 +19,52 @@ class DocumentNotFoundError(SynthError):
     """No document exists with the requested id."""
 
 
+# ---- auth (Level 3) ----
+
+class InvalidTokenError(SynthError):
+    """The access token is missing its signature, tampered with, expired or the wrong type."""
+
+
+class NotAuthenticatedError(SynthError):
+    """No access token was sent (missing Authorization: Bearer header)."""
+
+
+class PermissionDeniedError(SynthError):
+    """Logged in, but the user's roles don't grant the permission this route needs."""
+
+
+class InvalidCredentialsError(SynthError):
+    """Login failed. Same error for unknown email, wrong password or disabled account."""
+
+
+class TokenReuseError(SynthError):
+    """A refresh token that was already rotated came back: treat it as stolen."""
+
+
+class UserAlreadyExistsError(SynthError):
+    """A user with this email already exists."""
+
+
+class UserNotFoundError(SynthError):
+    """No user with this email or id."""
+
+
+class RoleNotFoundError(SynthError):
+    """No role with this name (roles are seeded by migration 1d3e21a001be)."""
+
+
+class WeakPasswordError(SynthError):
+    """The password is too short."""
+
+
+class InvalidRoleChangeError(SynthError):
+    """A role change that would break things, e.g. an admin removing their own admin role."""
+
+
+class ExtractionNotFoundError(SynthError):
+    """No extraction exists with the requested id."""
+
+
 # ---- arXiv ----
 
 class InvalidArxivIdError(SynthError):
