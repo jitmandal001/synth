@@ -19,6 +19,12 @@ class DocumentNotFoundError(SynthError):
     """No document exists with the requested id."""
 
 
+# ---- auth (Level 3) ----
+
+class InvalidTokenError(SynthError):
+    """The access token is missing its signature, tampered with, expired or the wrong type."""
+
+
 # ---- arXiv ----
 
 class InvalidArxivIdError(SynthError):
