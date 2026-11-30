@@ -28,10 +28,15 @@ class TokenRepository:
         await self.session.flush()                # token.id is now known
         return token
 
-    async def get_by_hash(self, token_hash: str) -> RefreshToken | None:
-        result = await self.session.execute(
-            select(RefreshToken).where(RefreshToken.token_hash == token_hash)
-        )
+    async def get_by_hash(
+        self, token_hash: str, *, for_update: bool = False
+    ) -> RefreshToken | None:
+        query = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+        if for_update:
+            # Lock the row until commit: two refreshes racing with the same token
+            # run one after the other, so the second one sees it already used.
+            query = query.with_for_update()
+        result = await self.session.execute(query)
         return result.scalar_one_or_none()
 
     async def mark_used(self, token: RefreshToken, replaced_by_id: int) -> None:

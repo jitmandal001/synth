@@ -25,6 +25,30 @@ class InvalidTokenError(SynthError):
     """The access token is missing its signature, tampered with, expired or the wrong type."""
 
 
+class InvalidCredentialsError(SynthError):
+    """Login failed. Same error for unknown email, wrong password or disabled account."""
+
+
+class TokenReuseError(SynthError):
+    """A refresh token that was already rotated came back: treat it as stolen."""
+
+
+class UserAlreadyExistsError(SynthError):
+    """A user with this email already exists."""
+
+
+class UserNotFoundError(SynthError):
+    """No user with this email or id."""
+
+
+class RoleNotFoundError(SynthError):
+    """No role with this name (roles are seeded by migration 1d3e21a001be)."""
+
+
+class WeakPasswordError(SynthError):
+    """The password is too short."""
+
+
 # ---- arXiv ----
 
 class InvalidArxivIdError(SynthError):
